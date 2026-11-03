@@ -3,12 +3,12 @@
 GKG 只有标题，没有正文，要另外请求原网页。正文用 trafilatura 从 HTML 里抽，原文语言，不翻译。
 
 用法：
-  python gdelt/fetch_text.py                      # 默认取 gdelt_scs.py 里的 START_DATE～END_DATE
-  python gdelt/fetch_text.py --start 2026-10-24 --end 2026-10-24
-  python gdelt/fetch_text.py --proxy http://127.0.0.1:7897   # 境外站点直连不通时走代理
-读 gdelt/data/<YYYYMMDD>/articles.jsonl，输出同目录的 texts.jsonl，一行一篇：
+  python fetch_text.py                      # 默认取 gdelt_scs.py 里的 START_DATE～END_DATE
+  python fetch_text.py --start 2026-10-24 --end 2026-10-24
+  python fetch_text.py --proxy http://127.0.0.1:7897   # 境外站点直连不通时走代理
+读 data/<YYYYMMDD>/articles.jsonl，输出同目录的 texts.jsonl，一行一篇：
   gkg_id、url、status（ok / http_<码> / error / empty）、text、chars
-原网页缓存在 gdelt/raw/<YYYYMMDD>/html/，重跑不再请求；失败的不缓存，重跑会再试。
+原网页缓存在 raw/<YYYYMMDD>/html/，重跑不再请求；失败的不缓存，重跑会再试。
 """
 
 from __future__ import annotations

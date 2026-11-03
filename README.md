@@ -14,21 +14,21 @@ END_DATE = "2026-01-02"
 区间是闭区间，两头都包含，上面的例子会拉 1 月 1 日和 1 月 2 日两天。日期按 UTC 算，可以写成 `2026-01-01`、`2026/1/1` 或 `20260101`。改完直接运行：
 
 ```bash
-cd /home/sanlan/projects/aisfornh
-python gdelt/gdelt_scs.py
+pip install -r requirements.txt
+python gdelt_scs.py
 ```
 
 不想改文件时，也可以在命令行临时指定，会覆盖文件里的设置：
 
 ```bash
-python gdelt/gdelt_scs.py --start 2026-01-01 --end 2026-01-02
-python gdelt/gdelt_scs.py --start 2026-01-01 --end 2026-01-01   # 只拉一天
-python gdelt/gdelt_scs.py --workers 4                            # 并发下载数，默认 8
+python gdelt_scs.py --start 2026-01-01 --end 2026-01-02
+python gdelt_scs.py --start 2026-01-01 --end 2026-01-01   # 只拉一天
+python gdelt_scs.py --workers 4                            # 并发下载数，默认 8
 ```
 
 开始日期晚于结束日期，或者结束日期还没到，脚本会直接报错退出。结束日期是今天（UTC）时，只能拿到已经发布的批次，没发布的会记进当天的 `missing_slices`。
 
-只依赖标准库和 `shapely`（项目 requirements.txt 里已有）。每天第一次跑要下载约 800 MB，之后用本地缓存，重跑一天约 40 秒（主要花在解压和逐行解析上）。区间里的日期按顺序一天一天处理，每天写一个输出目录，所以中途停掉的话，已经处理完的那些天不受影响。
+依赖见 [requirements.txt](requirements.txt)。每天第一次跑要下载约 800 MB，之后用本地缓存，重跑一天约 40 秒（主要花在解压和逐行解析上）。区间里的日期按顺序一天一天处理，每天写一个输出目录，所以中途停掉的话，已经处理完的那些天不受影响。
 
 ## 数据来源
 
@@ -50,7 +50,7 @@ mentions 表只记录事件被哪些文章再次提到，用不上，不下载�
 1. **涉及四国**：GKG 地点里有中国、美国、菲律宾、越南至少一国。
 2. **与南海有关**，满足任一条：
    - 标题里出现南海或岛礁关键词，如"仁爱礁"、"Scarborough Shoal"、"Biển Đông"、"남중국해"（`kw:`）。
-   - 地名、机构名里出现岛礁关键词，或地点坐标落在南海诸岛范围框内，范围框来自 [hifleet/regions.py](../hifleet/regions.py)（`loc:`）。
+   - 地名、机构名里出现岛礁关键词，或地点坐标落在南海诸岛范围框内，范围框来自 [regions.py](regions.py)（从 aisfornh 的 hifleet/regions.py 复制，改动时要两边同步）（`loc:`）。
    - GDELT 把地点标成"South China Sea"，并且文章带安全类或政治类主题（`loc:south_china_sea`）。
 
 事件的保留条件：来源文章已经选中，或者事件地点在南海、参与方有四国之一。
@@ -75,13 +75,13 @@ GDELT 的地点是自动识别的，只要文章顺带提到一句南海，就�
 ## 输出
 
 ```text
-gdelt/
-├── gdelt_scs.py
+gdeltWork/
+├── gdelt_scs.py、fetch_text.py、extract_entities.py、regions.py
 ├── data/<YYYYMMDD>/          过滤结果，一天约 500 KB
 │   ├── articles.jsonl        文章，一行一个 JSON，按 URL 去重
 │   ├── events.jsonl          事件，一行一个 JSON
 │   └── summary.json          当天统计
-└── raw/<YYYYMMDD>/           GDELT 原始压缩包缓存，一天约 800 MB，不入 git，可随时删
+└── raw/<YYYYMMDD>/           GDELT 原始压缩包和网页缓存，一天约 800 MB，不入 git，可随时删
 ```
 
 选 JSONL 是因为规则还在调整，不想先定死表结构。按天分目录方便重跑某一天。以后要进 MySQL 可以按行直接导入。
@@ -128,10 +128,10 @@ gdelt/
 GKG 的人名、机构是按整篇文章给的，跟南海话题对不上；翻译那套还是机翻英文，像 `Peasants Red Army`、`Convention Conjugate International On Law` 这样的名字很多。所以另外抓原文正文，用本地 LLM 只抽和"南海 + 中美菲越 + 政治军事"有关的实体。
 
 ```bash
-python gdelt/fetch_text.py --proxy http://127.0.0.1:7897   # 抓正文，境外站点直连不通时走代理
+python fetch_text.py --proxy http://127.0.0.1:7897   # 抓正文，境外站点直连不通时走代理
 ~/.local/ollama/bin/ollama serve &                           # 启动本地模型服务
-python gdelt/extract_entities.py                             # 抽实体，默认 qwen3:8b
-python gdelt/extract_entities.py --force                     # 改了 prompt 后全部重抽
+python extract_entities.py                             # 抽实体，默认 qwen3:8b
+python extract_entities.py --force                     # 改了 prompt 后全部重抽
 ```
 
 日期参数和 `gdelt_scs.py` 一样，默认取它开头的 `START_DATE`、`END_DATE`。

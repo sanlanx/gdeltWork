@@ -5,11 +5,11 @@ GKG 自带的人名、机构是整篇文章一锅端，和南海话题对不上�
 代码再核对 mention 是否真在正文里，对不上的算幻觉，丢进 dropped。
 
 用法（先跑 gdelt_scs.py 和 fetch_text.py，再启动 ollama serve）：
-  python gdelt/extract_entities.py
-  python gdelt/extract_entities.py --start 2026-10-24 --end 2026-10-24 --model qwen3:8b
-  python gdelt/extract_entities.py --force        # 已抽过的也重抽（改了 prompt 之后用）
-读 gdelt/data/<YYYYMMDD>/articles.jsonl、texts.jsonl，输出同目录的 entities.jsonl，一行一篇，
-字段见 gdelt/README.md。边抽边写，中途停掉重跑会跳过已抽过的文章。
+  python extract_entities.py
+  python extract_entities.py --start 2026-10-24 --end 2026-10-24 --model qwen3:8b
+  python extract_entities.py --force        # 已抽过的也重抽（改了 prompt 之后用）
+读 data/<YYYYMMDD>/articles.jsonl、texts.jsonl，输出同目录的 entities.jsonl，一行一篇，
+字段见 README.md。边抽边写，中途停掉重跑会跳过已抽过的文章。
 """
 
 from __future__ import annotations

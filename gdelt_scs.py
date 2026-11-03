@@ -9,18 +9,18 @@ mentions 表只记录事件被哪些文章再次提到，这里用不上，不�
   1. 涉及中美菲越至少一国：GKG 地点里有这四国
   2. 与南海有关，满足任一：
        - 标题里出现南海/岛礁关键词（kw:）
-       - 地名、机构名里出现岛礁关键词，或地点落在南海诸岛范围框内（hifleet/regions.py）（loc:）
+       - 地名、机构名里出现岛礁关键词，或地点落在南海诸岛范围框内（regions.py）（loc:）
        - GKG 地点是南海，且带安全类或政治类主题（loc:south_china_sea）。
          GDELT 会把顺带提到南海的文章也标成南海，所以要加主题条件
 事件表：来源文章已选中，或事件地点是南海且参与方有四国之一，就保留。
 
 用法：
   改下面的 START_DATE、END_DATE，然后运行：
-  python gdelt/gdelt_scs.py
+  python gdelt_scs.py
   也可以在命令行临时指定，不用改文件：
-  python gdelt/gdelt_scs.py --start 2026-01-01 --end 2026-01-02
-输出 gdelt/data/<YYYYMMDD>/articles.jsonl、events.jsonl、summary.json，每天一个目录。
-原始压缩包缓存在 gdelt/raw/<YYYYMMDD>/，调关键词后重跑不用重新下载（一天约 800 MB，可随时删）。
+  python gdelt_scs.py --start 2026-01-01 --end 2026-01-02
+输出 data/<YYYYMMDD>/articles.jsonl、events.jsonl、summary.json，每天一个目录。
+原始压缩包缓存在 raw/<YYYYMMDD>/，调关键词后重跑不用重新下载（一天约 800 MB，可随时删）。
 """
 
 from __future__ import annotations
@@ -44,14 +44,14 @@ from shapely.geometry import Point, Polygon
 # ===== 要拉取的日期区间，在这里改 =====
 # 闭区间，两头都包含：START_DATE = "2026-01-01"、END_DATE = "2026-01-02" 就是 1 月 1 日和 1 月 2 日两天。
 # 日期按 UTC 算。写法 "2026-01-01"、"2026/1/1"、"20260101" 都可以。
-# 每天的原始数据约 800 MB（缓存在 gdelt/raw/），区间长了注意磁盘空间。
+# 每天的原始数据约 800 MB（缓存在 raw/），区间长了注意磁盘空间。
 START_DATE = "2026-10-24"
 END_DATE = "2026-10-24"
 # ======================================
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
-from hifleet.regions import REGIONS  # noqa: E402
+sys.path.insert(0, str(HERE))
+from regions import REGIONS  # noqa: E402
 
 BASE_URL = "https://data.gdeltproject.org/gdeltv2"
 # (文件后缀, 表, 是否翻译表)
