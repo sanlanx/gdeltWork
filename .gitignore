@@ -1,0 +1,14 @@
+# GDELT 原始压缩包和网页缓存，一天约 800 MB，可重新下载
+raw/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
