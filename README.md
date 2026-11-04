@@ -132,7 +132,10 @@ python fetch_text.py --proxy http://127.0.0.1:7897   # 抓正文，境外站点�
 ~/.local/ollama/bin/ollama serve &                           # 启动本地模型服务
 python extract_entities.py                             # 抽实体，默认 qwen3:8b
 python extract_entities.py --force                     # 改了 prompt 后全部重抽
+python extract_entities.py --model qwen3:14b --out entities.qwen3-14b.jsonl   # 对比实验，不覆盖 entities.jsonl
 ```
+
+中断后直接重跑同一条命令即可，已写入的文章会跳过。
 
 日期参数和 `gdelt_scs.py` 一样，默认取它开头的 `START_DATE`、`END_DATE`。
 
@@ -156,6 +159,8 @@ python extract_entities.py --force                     # 改了 prompt 后全部
 
 防幻觉：模型给的每个原文片段都要在正文里逐字找到（忽略空白、引号、全半角差异）。片段对不上但实体名在正文里的，保留并标 `grounded: "name"`；都找不到的放进 `dropped`，不进结果。国家名和"南海"本身不算实体，在代码里滤掉。
 
+`partial` 文章只留南海段落里的实体：命中南海关键词的段落及前后各 `PARA_ADJ`（默认 1）段。prompt 里也这样要求，但 8B 模型仍常把全文实体抽出来，如对台军售的整张武器清单。被过滤的放进 `off_topic`。代价是名字离南海段落太远的人会漏，如马来西亚防长 Khaled Nordin。抽实体时额外认马来文、俄文的南海和"东沙岛"（`EXTRA_SCS_RE`），选文章用的 `gdelt_scs.py` 不变。
+
 模型跑在本机 RTX 4060（8GB）上。Ollama 装在 `~/.local/ollama`，没有用 sudo。上下文窗口设 10k，8B 模型 37 层能放 35 层进显存；设成 16k 时只能放 30 层，慢一倍。
 
 ### entities.jsonl
@@ -168,8 +173,30 @@ python extract_entities.py --force                     # 改了 prompt 后全部
 | `summary` | 一句中文概括与南海有关的内容，不相关时写原因 |
 | `entities` | 实体列表：`name`、`name_zh`、`type`、`countries`、`mention`、`role`、`grounded` |
 | `dropped` | 原文里找不到的实体，留着查模型幻觉 |
+| `off_topic` | `partial` 文章里不在南海段落的实体，不进 `entities` |
 | `dup_of` | 正文和另一篇完全相同时，直接复用那篇的结果 |
 | `model`、`seconds`、`prompt_tokens`、`output_tokens`、`truncated` | 模型、耗时、token 数、正文是否被截断 |
+
+### 评估
+
+`eval/20261024.jsonl` 是 2026-10-24 的 65 篇人工标注（相关程度 + 实体）。打分：
+
+```bash
+python eval/score.py --pred data/20261024/entities.jsonl -v   # -v 逐篇列出多抽、漏抽、类型错
+```
+
+`eval/runs/20261024/` 留着各次对比的输出。v4 是初版 prompt，v5 加了段落过滤、泛称和舰型规则：
+
+| | 8b v4 | 14b v4 | 8b v5 | 14b v5 |
+|---|---|---|---|---|
+| 三档准确率 | 73.8% | 76.9% | 76.9% | 84.6% |
+| 实体精确率 | 58.5% | 80.2% | 73.2% | 92.3% |
+| 实体召回率 | 88.2% | 82.7% | 89.8% | 75.6% |
+| 实体 F1 | 0.704 | 0.814 | 0.806 | 0.831 |
+| 命中实体类型正确 | 89.4% | 89.3% | 98.0% | 94.7% |
+| 每篇耗时 | 23 秒 | 63 秒 | 22.5 秒 | 62 秒 |
+
+默认用 8b v5。14b v5 更干净，但漏了南沙群岛、黄岩岛、南部战区这类明确的专名，还把歼-15、运油-20 标成舰船，而且慢将近 3 倍。实体后面要和 AIS 联动，多抽的可以下游再筛，漏抽的补不回来。
 
 ## 已知误报
 

@@ -36,13 +36,15 @@ MAX_CHARS = 8000   # 正文截断长度。中文约 1 字 1 token，越南文更
 PASSAGE_RADIUS = 150     # 关键词片段前后各取多少字
 MAX_PASSAGE_CHARS = 1500  # 关键词片段总长上限
 NUM_CTX = 10240    # 上下文窗口。开到 16k 时 KV 缓存挤占显存，8B 模型只能放 30/37 层到 GPU
+PARA_ADJ = 1       # partial 文章的实体要落在南海段落前后几段内。eval 上 0 段召回掉 5 个，1 段掉 3 个，2 段和 1 段一样
 
 # 实体类型，标签体系还在探索，改这里就行
 ENTITY_TYPES = {
     "person": "人物：官员、军官、发言人、学者等具体的人",
     "government": "政府机构、外交部门、国际组织、政党。国家本身（中国、菲律宾、日本）不算，不要抽",
-    "military_unit": "军队、海警、执法机构及其下属单位，如解放军南部战区、菲律宾海警、美国第七舰队",
-    "vessel": "具体的舰船：舰名、船名、舷号，如辽宁舰、BRP Sierra Madre。飞机不算舰船",
+    "military_unit": "军队、海警、执法机构及其下属单位，如解放军南部战区、菲律宾海警、美国第七舰队。具体某艘舰不算，归 vessel",
+    "vessel": ("有名字或舷号的单艘舰船，如辽宁舰、呼伦湖号、BRP Sierra Madre、海警3102船。"
+               "舰型、级别（055型驱逐舰、阿武隈级）归 equipment；飞机归 equipment"),
     "maritime_feature": "岛、礁、滩、沙洲、群岛，如仁爱礁、黄岩岛、南沙群岛",
     "location": "海域、海峡、港口、军事基地等其他地点",
     "equipment": "武器装备型号：飞机、导弹、无人机、雷达等",
@@ -69,7 +71,8 @@ RELEVANT_TOPICS = {"military", "law_enforcement", "diplomacy", "politics"}
 RELEVANCE = {
     "core": "文章主题就是上述话题",
     "partial": "主题是别的（双边关系、军购、区域外交等），但有专门的句子或段落讲上述话题，如联合声明里的南海段落",
-    "none": "没有讲上述话题，或者只是同名、顺带提到",
+    "none": ("没有讲上述话题，或者只是同名、顺带提到。顺带提到包括：南海只作为背景一句带过（如'南海争端使军队现代化更迫切'）、"
+             "和东海台海等并列在一个清单里、只出现在图片说明或历史回顾里"),
 }
 
 SYSTEM_PROMPT = f"""你是南海态势分析员，负责从新闻正文中抽取实体。
@@ -88,6 +91,8 @@ scs_topic 不是 military / law_enforcement / diplomacy / politics 的，relevan
 - partial：只抽讲南海话题的那几句、那几段里的实体，其余部分的不要抽
 - none：entities 输出空列表
 即使在相关文章里，也不要抽与南海无关的实体（如对台军售清单里与南海无关的武器、其他地区的事）。
+不要抽没有专名的泛称：只写职务没写人名的（菲律宾国防部长、外交部发言人）、泛指的舰机（海警船、日方舰艇、航母）、
+媒体（纽约时报）、大片海域（西太平洋）。有人名就抽人名，如"国防部长特奥多罗"抽"特奥多罗"。
 
 实体类型（type 只能取下列英文键）：
 {chr(10).join(f"- {k}：{v}" for k, v in ENTITY_TYPES.items())}
@@ -174,11 +179,35 @@ def text_key(text: str) -> str:
     return hashlib.sha1(norm(text).encode()).hexdigest()
 
 
+# 抽实体阶段额外认的南海写法。gdelt_scs.py 的 SCS_KEYWORD_RE 用于选文章，不在那里加，免得改变选文结果。
+# 马来文、俄文的南海；东沙岛（东沙群岛的主岛，单写"东沙"多半是街道名，所以要带"岛"）。
+EXTRA_SCS_RE = re.compile(r"laut china selatan|южно-китайск\w*\s+мор|東沙島|东沙岛", re.IGNORECASE)
+
+
+def scs_hits(text: str) -> list[re.Match]:
+    return sorted([*SCS_KEYWORD_RE.finditer(text), *EXTRA_SCS_RE.finditer(text)], key=lambda m: m.start())
+
+
+def in_scs_paragraphs(entities: list[dict], text: str) -> tuple[list[dict], list[dict]]:
+    """partial 文章只保留出现在南海段落（命中关键词的段落及前后各 PARA_ADJ 段）里的实体。
+    prompt 里要求 partial 只抽南海那几段，8B 模型仍常把全文实体抽出来，如对台军售的整张武器清单。
+    实体在正文里出现多次时，任一次落在南海段落就保留；正文里找不到的（只在标题里）也保留。"""
+    raw = text.split("\n")
+    ok = {j for i, p in enumerate(raw) if scs_hits(p) for j in range(i - PARA_ADJ, i + PARA_ADJ + 1)}
+    paras = [norm(p) for p in raw]
+    kept, out = [], []
+    for e in entities:
+        keys = [k for k in (norm(e.get("mention") or ""), norm(e["name"]), norm(e.get("name_zh") or "")) if len(k) >= 2]
+        idx = [i for i, p in enumerate(paras) if any(k in p for k in keys)]
+        (kept if not idx or any(i in ok for i in idx) else out).append(e)
+    return kept, out
+
+
 def key_passages(text: str) -> list[str]:
     """正文里命中南海关键词的片段（关键词前后各 PASSAGE_RADIUS 字，重叠的合并）。
     联合声明这类长文里，南海只占中间一段，8B 模型通读全文时常漏看，判成不相关。"""
     spans: list[list[int]] = []
-    for m in SCS_KEYWORD_RE.finditer(text):
+    for m in scs_hits(text):
         s, e = max(0, m.start() - PASSAGE_RADIUS), min(len(text), m.end() + PASSAGE_RADIUS)
         if spans and s <= spans[-1][1]:
             spans[-1][1] = e
@@ -214,14 +243,14 @@ def call_llm(model: str, title: str, text: str) -> tuple[dict, dict]:
     return json.loads(d["message"]["content"]), stats
 
 
-def run(ymd: str, model: str, force: bool) -> None:
+def run(ymd: str, model: str, force: bool, out_name: str = "entities.jsonl") -> None:
     day_dir = HERE / "data" / ymd
     if not (day_dir / "texts.jsonl").exists():
         print(f"{ymd}：没有 texts.jsonl，先跑 fetch_text.py", file=sys.stderr)
         return
     articles = {a["gkg_id"]: a for a in map(json.loads, (day_dir / "articles.jsonl").open(encoding="utf-8"))}
     texts = [json.loads(l) for l in (day_dir / "texts.jsonl").open(encoding="utf-8")]
-    out_path = day_dir / "entities.jsonl"
+    out_path = day_dir / out_name
     done: dict[str, dict] = {}
     if out_path.exists() and not force:
         done = {r["gkg_id"]: r for r in map(json.loads, out_path.open(encoding="utf-8"))}
@@ -248,10 +277,13 @@ def run(ymd: str, model: str, force: bool) -> None:
                 topic, relevance = result.get("scs_topic"), result.get("relevance")
                 if topic not in RELEVANT_TOPICS:
                     relevance = "none"
+                off_topic = []
+                if relevance == "partial":
+                    kept, off_topic = in_scs_paragraphs(kept, t["text"])
                 rec = {
                     **base, "model": model, "scs_topic": topic, "relevance": relevance, "relevant": relevance in ("core", "partial"),
                     "summary": result.get("summary"), "entities": kept if relevance != "none" else [],
-                    "dropped": dropped, "truncated": t["chars"] > MAX_CHARS,
+                    "dropped": dropped, "off_topic": off_topic, "truncated": t["chars"] > MAX_CHARS,
                     "seconds": round(time.time() - t0, 1), **stats,
                 }
                 by_text[text_key(t["text"])] = rec
@@ -267,10 +299,11 @@ def main() -> None:
     ap.add_argument("--end", default=END_DATE)
     ap.add_argument("--model", default=DEFAULT_MODEL)
     ap.add_argument("--force", action="store_true", help="已抽过的文章也重抽")
+    ap.add_argument("--out", default="entities.jsonl", help="输出文件名（放在 data/<日期>/ 下），对比实验时用")
     args = ap.parse_args()
     start, end = parse_date(args.start), parse_date(args.end)
     for i in range((end - start).days + 1):
-        run(f"{start + timedelta(days=i):%Y%m%d}", args.model, args.force)
+        run(f"{start + timedelta(days=i):%Y%m%d}", args.model, args.force, args.out)
 
 
 if __name__ == "__main__":
