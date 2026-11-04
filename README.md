@@ -76,7 +76,7 @@ GDELT 的地点是自动识别的，只要文章顺带提到一句南海，就�
 
 ```text
 gdeltWork/
-├── gdelt_scs.py、fetch_text.py、extract_entities.py、regions.py
+├── gdelt_scs.py、fetch_text.py、extract_entities.py、normalize.py、regions.py
 ├── data/<YYYYMMDD>/          过滤结果，一天约 500 KB
 │   ├── articles.jsonl        文章，一行一个 JSON，按 URL 去重
 │   ├── events.jsonl          事件，一行一个 JSON
@@ -218,6 +218,21 @@ python geo/build_islands.py --html   # 另外生成 geo/check.html，在地图�
 几个岛礁落在同一个轮廓上是正常的，比如太平岛和敦谦沙洲都在郑和群礁上。礼乐滩的轮廓约 9500 km²，是整片滩。
 
 目前有 38 个岛礁，是新闻里常出现的那些。坐标是凭记忆给的大致位置，自动对上轮廓后还要在 check.html 上逐个看一遍。
+
+### 实体归一
+
+```bash
+python normalize.py                  # 先跑 extract_entities.py 和 geo/build_islands.py
+```
+
+把 entities.jsonl 里 maritime_feature 和 location 类型的实体按名录别名对到标准 ID。比较前统一全半角、繁转简（OpenCC）、小写，去掉空格标点。先用原文 name 查，对不上再用 name_zh，因为 name_zh 是模型翻的，会译错（파라셀 군도 → 中业群岛）。两个字段对到不同条目时按 name，并在输出里提示。
+
+输出到 `data/<YYYYMMDD>/`：
+
+- `mentions.jsonl`：一行一次提及。字段：date、gkg_id、url、title、relevance、scs_topic（文章的），id、level（feature 岛礁 / group 群岛）、name_zh、group、coastline_index（group 为 null）、point（名录的），raw_name、raw_name_zh、raw_type、matched_by、countries、mention、role（实体原样）。
+- `unmatched.jsonl`：对不上的 maritime_feature，看完补到 gazetteer.yaml 的 aliases 里。location 对不上是常态（苏禄海、苏比克湾），不列。
+
+2026-10-24 的结果：18 个 maritime_feature 对上 16 个，落在 8 个岛礁/群岛上。韩文那篇的两个错译都按原文纠正了。没对上的两个都不在南海诸岛：巴坦群岛在吕宋海峡，夜莺岛（白龙尾岛）在北部湾。
 
 ## 已知误报
 

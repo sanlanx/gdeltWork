@@ -2,3 +2,4 @@ requests==2.32.4
 shapely==2.1.2
 trafilatura==2.0.0
 PyYAML==6.0.3
+opencc==1.4.2
