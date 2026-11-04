@@ -81,6 +81,8 @@ gdeltWork/
 │   ├── articles.jsonl        文章，一行一个 JSON，按 URL 去重
 │   ├── events.jsonl          事件，一行一个 JSON
 │   └── summary.json          当天统计
+├── geo/                      岛礁名录和轮廓，见下文"岛礁名录"
+├── eval/                     人工标注和评分脚本
 └── raw/<YYYYMMDD>/           GDELT 原始压缩包和网页缓存，一天约 800 MB，不入 git，可随时删
 ```
 
@@ -197,6 +199,25 @@ python eval/score.py --pred data/20261024/entities.jsonl -v   # -v 逐篇列出�
 | 每篇耗时 | 23 秒 | 63 秒 | 22.5 秒 | 62 秒 |
 
 默认用 8b v5。14b v5 更干净，但漏了南沙群岛、黄岩岛、南部战区这类明确的专名，还把歼-15、运油-20 标成舰船，而且慢将近 3 倍。实体后面要和 AIS 联动，多抽的可以下游再筛，漏抽的补不回来。
+
+## 岛礁名录
+
+新闻里的岛礁要和 AIS 地图上的岛礁轮廓对上，后面才能查"某礁出事那天附近有哪些船"。
+
+- `geo/coastline.geojson`：296 个岛礁轮廓，2026-11-04 从 aisfornh 复制（aisfornh 提交 070fa6f）。两边各用各的，aisfornh 重新生成轮廓后不会自动同步过来，需要时手动复制再跑一遍下面的脚本。
+- `geo/gazetteer.yaml`：名录，每个岛礁写标准 ID、中文名、各语言别名、所属群岛和一个大致坐标。另有四个群岛条目，范围用 `regions.py` 的框。
+- `geo/islands.geojson`：`build_islands.py` 生成，每个名录条目带上它的轮廓。
+
+```bash
+python geo/build_islands.py          # 生成 islands.geojson，打印每个岛礁对到哪个轮廓
+python geo/build_islands.py --html   # 另外生成 geo/check.html，在地图上核对（不入 git）
+```
+
+名录里不写轮廓编号，只写坐标，脚本取包含这个坐标的轮廓，没有就取 5 公里内最近的。这样 coastline.geojson 换了版本、编号变了也不会对错。坐标离轮廓超过 5 公里，或者轮廓所属群岛和名录写的不一样，脚本报错，不生成文件。
+
+几个岛礁落在同一个轮廓上是正常的，比如太平岛和敦谦沙洲都在郑和群礁上。礼乐滩的轮廓约 9500 km²，是整片滩。
+
+目前有 38 个岛礁，是新闻里常出现的那些。坐标是凭记忆给的大致位置，自动对上轮廓后还要在 check.html 上逐个看一遍。
 
 ## 已知误报
 

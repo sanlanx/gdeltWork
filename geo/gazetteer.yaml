@@ -1,0 +1,61 @@
+# 南海岛礁名录：新闻里的写法 → 标准 ID → coastline.geojson 里的轮廓。
+#
+# point 是大致位置（经度, 纬度），只用来找轮廓：build_islands.py 取包含它的轮廓，没有就取 5 公里内最近的。
+# 不写轮廓编号，因为 coastline.geojson 换版本后编号会变；点不会。
+# 一个轮廓里有几个有名字的岛礁（如郑和群礁上的太平岛和敦谦沙洲），各写各的条目，会落到同一个轮廓上。
+# aliases 不区分大小写和繁简（匹配时都转成简体比较），繁体不用重复写。
+#
+# group 条目是群岛，没有 point，范围用 regions.py 里的框。
+
+groups:
+  - {id: nansha, name_zh: 南沙群岛, aliases: [南沙, Spratly Islands, Spratlys, Quần đảo Trường Sa, Trường Sa, Kalayaan Island Group, Kalayaan, 스프래틀리 군도, 난사 군도, Kepulauan Spratly, Спратли]}
+  - {id: xisha, name_zh: 西沙群岛, aliases: [西沙, Paracel Islands, Paracels, Quần đảo Hoàng Sa, Hoàng Sa, 파라셀 군도, 시사 군도, Kepulauan Paracel, Парасельские острова]}
+  - {id: zhongsha, name_zh: 中沙群岛, aliases: [中沙, Macclesfield Bank, 中沙大环礁]}
+  - {id: dongsha, name_zh: 东沙群岛, aliases: [Pratas Islands, Đông Sa, 둥사 군도]}
+
+features:
+  # ---- 南沙群岛 ----
+  - {id: ren_ai_jiao, name_zh: 仁爱礁, group: nansha, point: [115.87, 9.73], aliases: [仁爱暗沙, Second Thomas Shoal, Ayungin Shoal, Ayungin, Bãi Cỏ Mây, 세컨드 토머스 암초, 아융인 암초]}
+  - {id: xian_bin_jiao, name_zh: 仙宾礁, group: nansha, point: [116.47, 9.75], aliases: [仙宾暗沙, Sabina Shoal, Escoda Shoal, Bãi Sa Bin, 사비나 암초]}
+  - {id: mei_ji_jiao, name_zh: 美济礁, group: nansha, point: [115.53, 9.90], aliases: [Mischief Reef, Panganiban Reef, Đá Vành Khăn, 미스치프 암초]}
+  - {id: yong_shu_jiao, name_zh: 永暑礁, group: nansha, point: [112.89, 9.55], aliases: [Fiery Cross Reef, Kagitingan Reef, Đá Chữ Thập, 피어리 크로스 암초]}
+  - {id: zhu_bi_jiao, name_zh: 渚碧礁, group: nansha, point: [114.08, 10.92], aliases: [Subi Reef, Zamora Reef, Đá Xu Bi, 수비 암초]}
+  - {id: hua_yang_jiao, name_zh: 华阳礁, group: nansha, point: [112.86, 8.86], aliases: [Cuarteron Reef, Calderon Reef, Đá Châu Viên]}
+  - {id: chi_gua_jiao, name_zh: 赤瓜礁, group: nansha, point: [114.28, 9.72], aliases: [Johnson South Reef, Mabini Reef, Đá Gạc Ma]}
+  - {id: dong_men_jiao, name_zh: 东门礁, group: nansha, point: [114.50, 9.91], aliases: [Hughes Reef, Đá Tư Nghĩa]}
+  - {id: nan_xun_jiao, name_zh: 南薰礁, group: nansha, point: [114.23, 10.21], aliases: [Gaven Reef, Gaven Reefs, Burgos Reef, Đá Ga Ven]}
+  - {id: niu_e_jiao, name_zh: 牛轭礁, group: nansha, point: [114.65, 9.98], aliases: [Whitsun Reef, Julian Felipe Reef, Đá Ba Đầu]}
+  - {id: tai_ping_dao, name_zh: 太平岛, group: nansha, point: [114.37, 10.38], aliases: [Itu Aba Island, Itu Aba, Taiping Island, Ligaw Island, Đảo Ba Bình]}
+  - {id: hong_xiu_dao, name_zh: 鸿庥岛, group: nansha, point: [114.36, 10.18], aliases: [Namyit Island, Binago Island, Đảo Nam Yết]}
+  - {id: dun_qian_sha_zhou, name_zh: 敦谦沙洲, group: nansha, point: [114.48, 10.38], aliases: [Sand Cay, Bailan Cay, Đảo Sơn Ca]}
+  - {id: jing_hong_dao, name_zh: 景宏岛, group: nansha, point: [114.33, 9.88], aliases: [Sin Cowe Island, Rurok Island, Đảo Sinh Tồn]}
+  - {id: zhong_ye_dao, name_zh: 中业岛, group: nansha, point: [114.28, 11.05], aliases: [Thitu Island, Pag-asa Island, Pag-asa, Đảo Thị Tứ, 파가사 섬]}
+  - {id: tie_xian_jiao, name_zh: 铁线礁, group: nansha, point: [114.22, 11.08], aliases: [铁线沙洲, Sandy Cay, Đá Cá Nhám]}
+  - {id: xi_yue_dao, name_zh: 西月岛, group: nansha, point: [115.03, 11.08], aliases: [West York Island, Likas Island, Đảo Dừa]}
+  - {id: bei_zi_dao, name_zh: 北子岛, group: nansha, point: [114.36, 11.45], aliases: [Northeast Cay, Parola Island, Đảo Song Tử Đông]}
+  - {id: nan_zi_dao, name_zh: 南子岛, group: nansha, point: [114.33, 11.43], aliases: [Southwest Cay, Pugad Island, Đảo Song Tử Tây]}
+  - {id: ma_huan_dao, name_zh: 马欢岛, group: nansha, point: [115.82, 10.73], aliases: [Nanshan Island, Lawak Island]}
+  - {id: fei_xin_dao, name_zh: 费信岛, group: nansha, point: [115.83, 10.82], aliases: [Flat Island, Patag Island]}
+  - {id: li_yue_tan, name_zh: 礼乐滩, group: nansha, point: [116.80, 11.40], aliases: [Reed Bank, Recto Bank, Bãi Cỏ Rong]}
+  - {id: ban_yue_jiao, name_zh: 半月礁, group: nansha, point: [116.27, 8.87], aliases: [Half Moon Shoal, Hasa-Hasa Shoal, Bãi Trăng Khuyết]}
+  - {id: nan_wei_dao, name_zh: 南威岛, group: nansha, point: [111.92, 8.64], aliases: [Spratly Island, Đảo Trường Sa Lớn, Đảo Trường Sa]}
+  - {id: dan_wan_jiao, name_zh: 弹丸礁, group: nansha, point: [113.84, 7.37], aliases: [Swallow Reef, Layang-Layang, Terumbu Layang-Layang, Đá Hoa Lau]}
+  - {id: zeng_mu_an_sha, name_zh: 曾母暗沙, group: nansha, point: [112.28, 3.97], aliases: [James Shoal, Beting Serupai, Bãi Tăng Mẫu]}
+
+  # ---- 西沙群岛 ----
+  - {id: yong_xing_dao, name_zh: 永兴岛, group: xisha, point: [112.34, 16.83], aliases: [Woody Island, Đảo Phú Lâm]}
+  - {id: zhao_shu_dao, name_zh: 赵述岛, group: xisha, point: [112.27, 16.98], aliases: [Tree Island, Đảo Cây]}
+  - {id: dong_dao, name_zh: 东岛, group: xisha, point: [112.73, 16.67], aliases: [Lincoln Island, Đảo Linh Côn]}
+  - {id: chen_hang_dao, name_zh: 琛航岛, group: xisha, point: [111.71, 16.45], aliases: [Duncan Island, Đảo Quang Hòa]}
+  - {id: jin_qing_dao, name_zh: 晋卿岛, group: xisha, point: [111.74, 16.47], aliases: [Drummond Island, Đảo Duy Mộng]}
+  - {id: gan_quan_dao, name_zh: 甘泉岛, group: xisha, point: [111.58, 16.50], aliases: [Robert Island, Đảo Hữu Nhật]}
+  - {id: ling_yang_jiao, name_zh: 羚羊礁, group: xisha, point: [111.58, 16.46], aliases: [Antelope Reef, Đá Hải Sâm]}
+  - {id: zhong_jian_dao, name_zh: 中建岛, group: xisha, point: [111.20, 15.78], aliases: [Triton Island, Đảo Tri Tôn]}
+  - {id: hua_guang_jiao, name_zh: 华光礁, group: xisha, point: [111.65, 16.20], aliases: [Discovery Reef, Đá Lồi]}
+  - {id: bei_jiao, name_zh: 北礁, group: xisha, point: [111.50, 17.08], aliases: [North Reef, Đá Bắc]}
+
+  # ---- 中沙群岛 ----
+  - {id: huang_yan_dao, name_zh: 黄岩岛, group: zhongsha, point: [117.77, 15.17], aliases: [民主礁, Scarborough Shoal, Scarborough, Bajo de Masinloc, Panatag Shoal, Panatag, Bãi cạn Scarborough, 스카버러 암초, 스카보로 암초]}
+
+  # ---- 东沙群岛 ----
+  - {id: dong_sha_dao, name_zh: 东沙岛, group: dongsha, point: [116.72, 20.70], aliases: [Pratas Island, Đảo Đông Sa]}

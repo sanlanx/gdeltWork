@@ -12,3 +12,6 @@ venv/
 .vscode/
 .idea/
 .DS_Store
+
+# 名录核对地图，build_islands.py --html 生成
+geo/check.html
