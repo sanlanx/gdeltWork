@@ -1,5 +1,13 @@
 -- GDELT 南海新闻实体抽取数据库
 -- 字符集：utf8mb4，支持中文和各国语言
+-- 和 aisfornh 库放在同一个 MySQL 实例，跨库查询写 aisfornh.vessel_position
+-- 用法：mysql -u root -p < schema.sql
+
+CREATE DATABASE IF NOT EXISTS gdelt_scs
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_unicode_ci;
+
+USE gdelt_scs;
 
 -- ============================================================
 -- 1. 文章表
@@ -30,7 +38,7 @@ CREATE TABLE articles (
 CREATE TABLE entities (
   id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
   gkg_id VARCHAR(32) NOT NULL COMMENT '所属文章 ID',
-  entity_type ENUM('maritime_feature', 'vessel', 'person', 'location', 'military_unit', 'equipment', 'government', 'document') NOT NULL COMMENT '实体类型：岛礁/舰船/人物/地点/军事单位/装备/政府机构/文件',
+  entity_type ENUM('maritime_feature', 'vessel', 'person', 'location', 'military_unit', 'equipment', 'government', 'document', 'operation') NOT NULL COMMENT '实体类型：岛礁/舰船/人物/地点/军事单位/装备/政府机构/文件/行动（演习、巡航等）',
   name VARCHAR(255) COMMENT '原文名称',
   name_zh VARCHAR(255) COMMENT 'LLM 翻译的中文名',
   countries JSON COMMENT '实体关联国家 ["CN", "US"]',
@@ -120,7 +128,7 @@ CREATE TABLE other_mentions (
   id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '自增主键',
   gkg_id VARCHAR(32) NOT NULL COMMENT '所属文章 ID',
   date DATETIME NOT NULL COMMENT '文章发布时间',
-  entity_type ENUM('person', 'location', 'military_unit', 'equipment', 'government', 'document') NOT NULL COMMENT '实体类型',
+  entity_type ENUM('person', 'location', 'military_unit', 'equipment', 'government', 'document', 'operation') NOT NULL COMMENT '实体类型',
   name VARCHAR(255) COMMENT '原文名称',
   name_zh VARCHAR(255) COMMENT '中文名',
   countries JSON COMMENT '关联国家',

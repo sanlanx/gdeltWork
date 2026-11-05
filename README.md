@@ -12,6 +12,7 @@ gdeltWork/
 ├── normalize.py              第四步：岛礁、群岛实体对到 geo/gazetteer.yaml 的标准 ID，写 mentions/unmatched
 ├── normalize_vessels.py      舰船实体对到 geo/vessels.yaml 的标准 ID，写 vessel_mentions/unmatched_vessels
 ├── import_to_db.py           把 data/ 下的 JSONL 导入 MySQL
+├── pipeline.py               按天串起上面所有步骤，从下载到入库，可选删 raw
 ├── schema.sql                MySQL 表结构：articles、entities、island_mentions、vessels、vessel_mentions、other_mentions
 ├── regions.py                南海诸岛四个群岛的范围框，从 aisfornh 复制，改动要两边同步
 ├── requirements.txt          Python 依赖
@@ -34,6 +35,22 @@ gdeltWork/
 ```
 
 ## 运行
+
+### 一条龙：pipeline.py
+
+[pipeline.py](pipeline.py) 按天依次跑下载、抓正文、抽实体、岛礁和舰船归一、入库，一天做完再做下一天。改开头的 `START_DATE`、`END_DATE` 后运行：
+
+```bash
+~/.local/ollama/bin/ollama serve &   # 先启动本地模型
+export MYSQL_PWD=xxx
+nohup python pipeline.py > pipeline.log 2>&1 &
+```
+
+- 日期区间和已做过的日子重叠不用特殊处理：summary.json 无缺批的跳过下载，texts.jsonl 已有的跳过抓正文，抽实体只抽没抽过的文章，入库按 gkg_id 先删后插。
+- 某步失败会整体停下，修好后重跑同一条命令，做完的步骤会跳过。
+- `DELETE_RAW = True` 时，一天全部入库后删掉 `raw/<日期>/`。有缺批的那天保留 raw，过几天重跑会补下缺的批。删掉 raw 后就不能再用新的关键词重新过滤这一天了，要重新下载。
+
+### 分步运行
 
 日期区间写在 [gdelt_scs.py](gdelt_scs.py) 开头，改这两行就行：
 

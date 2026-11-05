@@ -3,15 +3,8 @@
 ## 1. 创建数据库
 
 ```bash
-# 登录 MySQL
-mysql -u root -p
-
-# 创建数据库
-CREATE DATABASE gdelt_scs CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE gdelt_scs;
-
-# 导入表结构
-SOURCE /home/sanlan/projects/gdeltWork/schema.sql;
+# schema.sql 里已包含建库语句，直接执行即可
+mysql -u root -p < schema.sql
 ```
 
 ## 2. 归一化流程
