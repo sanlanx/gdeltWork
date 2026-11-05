@@ -1,0 +1,86 @@
+# 南海相关舰船名录：新闻里的写法 → 标准 ID → MMSI（如有）
+#
+# 参考 gazetteer.yaml 格式，aliases 不区分大小写和繁简（匹配时统一处理）
+# mmsi 有则填，海警船和补给船部分有 AIS 信号
+# hull_number 是舷号，如辽宁舰的 16、054A 型号等
+#
+# vessel_type 可选值：
+#   aircraft_carrier  航空母舰
+#   destroyer         驱逐舰
+#   frigate           护卫舰
+#   corvette          轻型护卫舰
+#   submarine         潜艇
+#   amphibious        两栖攻击舰/登陆舰
+#   coast_guard       海警船
+#   supply            补给舰
+#   research          科考船/调查船
+#   other             其他
+
+vessels:
+  # ---- 中国海军 ----
+  - id: liaoning
+    name_zh: 辽宁舰
+    vessel_type: aircraft_carrier
+    country: CN
+    hull_number: "16"
+    mmsi: null  # 军舰一般不开 AIS
+    aliases: [辽宁号, 遼寧艦, CNS Liaoning, CV-16, Liaoning]
+    notes: 中国第一艘航空母舰
+
+  - id: shandong
+    name_zh: 山东舰
+    vessel_type: aircraft_carrier
+    country: CN
+    hull_number: "17"
+    mmsi: null
+    aliases: [山东号, 山東艦, CNS Shandong, CV-17, Shandong]
+    notes: 中国第一艘国产航母
+
+  - id: fujian
+    name_zh: 福建舰
+    vessel_type: aircraft_carrier
+    country: CN
+    hull_number: "18"
+    mmsi: null
+    aliases: [福建号, 福建艦, CNS Fujian, CV-18, Fujian]
+    notes: 中国第三艘航母，电磁弹射
+
+  # ---- 中国海警 ----
+  - id: ccg_3102
+    name_zh: 中国海警3102船
+    vessel_type: coast_guard
+    country: CN
+    hull_number: "3102"
+    mmsi: null  # 需要补充真实 MMSI（如果有）
+    aliases: [中国海警3102, 中國海警3102船, 海警3102, CCG 3102, China Coast Guard 3102]
+    notes: 10-24 新闻中出现在东沙岛附近
+
+  # ---- 菲律宾 ----
+  - id: bpr_sierra_madre
+    name_zh: 马德雷山号
+    vessel_type: amphibious
+    country: PH
+    hull_number: BRP-57
+    mmsi: null
+    aliases: [馬德雷山號, BRP Sierra Madre, Sierra Madre, 马德雷山, 謝拉瑪德雷號]
+    notes: 1999年坐滩仁爱礁的二战登陆舰
+
+  # ---- 美国海军 ----
+  - id: uss_charleston
+    name_zh: 查尔斯顿号
+    vessel_type: frigate  # LCS-38 濒海战斗舰
+    country: US
+    hull_number: LCS-38
+    mmsi: null
+    aliases: [USS Charleston, Charleston, 查爾斯頓號, 查尔斯顿]
+    notes: 2026-10-24 在仙宾礁附近作业
+
+  # ---- 舰型/装备（不是具体舰船，应该归类到 equipment） ----
+  # 以下条目供参考，后续 normalize_vessels.py 应该把这些识别为 equipment 而不是 vessel
+  # - 阿武隈级（Abukuma-class）
+  # - 075 型两栖攻击舰
+  # - 054A 型护卫舰
+  # - 054B 型护卫舰
+
+  # ---- 飞机（误标为 vessel 的，应该归类到 equipment） ----
+  # - SF-260 教练机

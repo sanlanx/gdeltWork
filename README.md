@@ -2,6 +2,37 @@
 
 从 GDELT 2.0 按天下载全球新闻，只留下中美菲越四国与南海及其岛礁有关的文章和事件。和 AIS 地图服务互不依赖，可以单独运行。
 
+## 文件结构
+
+```text
+gdeltWork/
+├── gdelt_scs.py              第一步：下载 GDELT 文章表和事件表，过滤出南海相关的，写 articles/events/summary
+├── fetch_text.py             第二步：抓选中文章的原网页，抽正文，写 texts.jsonl
+├── extract_entities.py       第三步：用本地 LLM（Ollama）从正文抽实体，写 entities.jsonl
+├── normalize.py              第四步：岛礁、群岛实体对到 geo/gazetteer.yaml 的标准 ID，写 mentions/unmatched
+├── normalize_vessels.py      舰船实体对到 geo/vessels.yaml 的标准 ID，写 vessel_mentions/unmatched_vessels
+├── import_to_db.py           把 data/ 下的 JSONL 导入 MySQL
+├── schema.sql                MySQL 表结构：articles、entities、island_mentions、vessels、vessel_mentions、other_mentions
+├── regions.py                南海诸岛四个群岛的范围框，从 aisfornh 复制，改动要两边同步
+├── requirements.txt          Python 依赖
+├── README.md                 本文件：采集、过滤、抽取、归一流程
+├── README_database.md        建库、导入、舰船名录维护和常用 SQL 查询
+├── 1.md                      端侧实体抽取方案（零样本模型 → 蒸馏小模型）的设计笔记
+├── data/<YYYYMMDD>/          每天的输出，见下文"输出"
+├── geo/
+│   ├── gazetteer.yaml        岛礁名录：标准 ID、中文名、各语言别名、所属群岛、大致坐标
+│   ├── coastline.geojson     296 个岛礁轮廓，从 aisfornh 复制
+│   ├── build_islands.py      按名录坐标给轮廓配名字，生成 islands.geojson（--html 另出 check.html）
+│   ├── islands.geojson       build_islands.py 生成：名录条目 + 对应轮廓
+│   ├── vessels.yaml          舰船名录：标准 ID、类型、国家、别名、舷号、MMSI
+│   └── check.html            名录核对地图，不入 git
+├── eval/
+│   ├── 20261024.jsonl        2026-10-24 的 65 篇人工标注（相关程度 + 实体）
+│   ├── score.py              给 entities.jsonl 打分：相关程度准确率、实体精确率/召回率
+│   └── runs/20261024/        各模型、各版 prompt 的抽取结果，用来对比
+└── raw/<YYYYMMDD>/           GDELT 原始压缩包和网页缓存，一天约 800 MB，不入 git，可随时删
+```
+
 ## 运行
 
 日期区间写在 [gdelt_scs.py](gdelt_scs.py) 开头，改这两行就行：
@@ -75,15 +106,16 @@ GDELT 的地点是自动识别的，只要文章顺带提到一句南海，就�
 ## 输出
 
 ```text
-gdeltWork/
-├── gdelt_scs.py、fetch_text.py、extract_entities.py、normalize.py、regions.py
-├── data/<YYYYMMDD>/          过滤结果，一天约 500 KB
-│   ├── articles.jsonl        文章，一行一个 JSON，按 URL 去重
-│   ├── events.jsonl          事件，一行一个 JSON
-│   └── summary.json          当天统计
-├── geo/                      岛礁名录和轮廓，见下文"岛礁名录"
-├── eval/                     人工标注和评分脚本
-└── raw/<YYYYMMDD>/           GDELT 原始压缩包和网页缓存，一天约 800 MB，不入 git，可随时删
+data/<YYYYMMDD>/              一天约 500 KB
+├── articles.jsonl            gdelt_scs.py：文章，一行一个 JSON，按 URL 去重
+├── events.jsonl              gdelt_scs.py：事件，一行一个 JSON
+├── summary.json              gdelt_scs.py：当天统计
+├── texts.jsonl               fetch_text.py：文章正文
+├── entities.jsonl            extract_entities.py：抽出的实体
+├── mentions.jsonl            normalize.py：对上名录的岛礁、群岛提及
+├── unmatched.jsonl           normalize.py：没对上的岛礁
+├── vessel_mentions.jsonl     normalize_vessels.py：对上名录的舰船提及
+└── unmatched_vessels.jsonl   normalize_vessels.py：没对上的舰船
 ```
 
 选 JSONL 是因为规则还在调整，不想先定死表结构。按天分目录方便重跑某一天。以后要进 MySQL 可以按行直接导入。
