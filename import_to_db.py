@@ -87,7 +87,7 @@ def import_day(cur, day: str) -> None:
 
     # 先删后插。子表有 ON DELETE CASCADE，但 articles 用 upsert 不会触发，所以子表显式删
     marks = ",".join(["%s"] * len(ids))
-    for table in ("entities", "island_mentions", "vessel_mentions", "other_mentions"):
+    for table in ("entities", "island_mentions", "vessel_mentions", "vessel_person_relations", "other_mentions"):
         cur.execute(f"DELETE FROM {table} WHERE gkg_id IN ({marks})", ids)
 
     n = {"articles": 0, "entities": 0, "other_mentions": 0}
@@ -156,6 +156,24 @@ def import_day(cur, day: str) -> None:
              m.get("mention"), m.get("role")),
         )
         n["vessel_mentions"] += 1
+
+    n["vessel_person_relations"] = 0
+    for rel in read_jsonl(d / "vessel_person_relations.jsonl"):
+        if rel["gkg_id"] not in articles:
+            continue
+        cur.execute(
+            """INSERT INTO vessel_person_relations
+               (gkg_id, vessel_id, vessel_raw_name, vessel_raw_name_zh, vessel_matched,
+                person_name, person_name_zh, person_role, person_countries, distance,
+                vessel_mention, person_mention)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+            (rel["gkg_id"], rel.get("vessel_id"), rel.get("vessel_raw_name"),
+             rel.get("vessel_raw_name_zh"), rel.get("vessel_matched", False),
+             rel.get("person_name"), rel.get("person_name_zh"), rel.get("person_role"),
+             js(rel.get("person_countries")), rel.get("distance"),
+             rel.get("vessel_mention"), rel.get("person_mention")),
+        )
+        n["vessel_person_relations"] += 1
 
     skipped = len(articles) - n["articles"]
     print(f"{day}：" + "，".join(f"{k} {v}" for k, v in n.items())

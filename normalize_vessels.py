@@ -102,13 +102,35 @@ def run(day: str, index: dict) -> None:
                 continue
 
             hit, by, other = match(ent, index)
+
             if not hit:
+                # 未匹配的也入库，vessel_id 为 None
                 unmatched.append({
                     "gkg_id": r["gkg_id"],
                     "name": ent.get("name"),
                     "name_zh": ent.get("name_zh"),
                     "countries": ent.get("countries", []),
                     "mention": ent.get("mention"),
+                })
+                mentions.append({
+                    "date": dates.get(r["gkg_id"]),
+                    "gkg_id": r["gkg_id"],
+                    "url": r["url"],
+                    "title": r["title"],
+                    "relevance": r["relevance"],
+                    "scs_topic": r["scs_topic"],
+                    "vessel_id": None,
+                    "name_zh": None,
+                    "vessel_type": None,
+                    "country": None,
+                    "mmsi": None,
+                    "hull_number": None,
+                    "raw_name": ent.get("name"),
+                    "raw_name_zh": ent.get("name_zh"),
+                    "matched_by": "unmatched",
+                    "countries": ent.get("countries", []),
+                    "mention": ent.get("mention"),
+                    "role": ent.get("role"),
                 })
                 continue
 
@@ -143,17 +165,20 @@ def run(day: str, index: dict) -> None:
         with (d / name).open("w", encoding="utf-8") as fh:
             fh.writelines(json.dumps(x, ensure_ascii=False) + "\n" for x in rows)
 
-    ids = Counter(m["name_zh"] for m in mentions)
+    matched = [m for m in mentions if m["vessel_id"] is not None]
+    ids = Counter(m["name_zh"] for m in matched)
     print(
-        f"{day}：对上 {len(mentions)} 次（{len(ids)} 艘舰船，{len({m['gkg_id'] for m in mentions})} 篇），"
-        f"未对上 {len(unmatched)} 个"
+        f"{day}：舰船提及 {len(mentions)} 次（对上 {len(matched)} 次 {len(ids)} 艘舰船，"
+        f"未对上 {len(unmatched)} 个），涉及 {len({m['gkg_id'] for m in mentions})} 篇"
     )
     if ids:
-        print("  " + "、".join(f"{k}×{n}" for k, n in ids.most_common()))
+        print("  对上：" + "、".join(f"{k}×{n}" for k, n in ids.most_common(10)))
     for c in conflicts:
         print(f"  name 和 name_zh 不一致，按 name：{c}")
-    for u in unmatched:
+    for u in unmatched[:20]:  # 只打印前20个，避免刷屏
         print(f"  未对上：{u['name']}（{u['name_zh']}）")
+    if len(unmatched) > 20:
+        print(f"  ... 还有 {len(unmatched) - 20} 个未对上")
 
 
 def main() -> None:

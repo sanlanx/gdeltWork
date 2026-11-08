@@ -1,5 +1,5 @@
 """从下载到入库一条龙：按天依次跑 gdelt_scs → fetch_text → extract_entities → normalize →
-normalize_vessels → import_to_db，一天跑完再跑下一天。改下面的 START_DATE、END_DATE 后运行：
+normalize_vessels → extract_vessel_persons → import_to_db，一天跑完再跑下一天。改下面的 START_DATE、END_DATE 后运行：
   export MYSQL_PWD=xxx      # 不设则开头提示输入一次
   nohup python pipeline.py > pipeline.log 2>&1 &
 
@@ -7,7 +7,7 @@ normalize_vessels → import_to_db，一天跑完再跑下一天。改下面的 
   - gdelt_scs：summary.json 已存在且没有缺批就跳过；有缺批时重跑（raw 还在的话只补下缺的批）
   - fetch_text：texts.jsonl 已存在且 gdelt_scs 这次没重跑就跳过
   - extract_entities：自己会跳过已抽过的文章，只抽新的和上次失败的
-  - normalize、normalize_vessels：每次重算，几秒钟
+  - normalize、normalize_vessels、extract_vessel_persons：每次重算，几秒钟
   - import_to_db：按 gkg_id 先删后插，重复导入不会重复
 raw/<日期>/ 只有 gdelt_scs 和 fetch_text 用到。这两步完成且没有缺批，就删掉这一天的 raw。
 """
@@ -25,11 +25,12 @@ from pathlib import Path
 
 import requests
 
+# nohup ~/.local/ollama/bin/ollama serve > ~/ollama.log 2>&1 &  启动
 # ===== 要改的只有这里 =====
-START_DATE = "2026-10-25"   # 闭区间，两头都包含
-END_DATE = "2026-10-31"
+START_DATE = "2026-10-30"   # 闭区间，两头都包含
+END_DATE = "2026-11-06"
 PROXY = "http://127.0.0.1:7897"   # 抓正文用的代理，不用代理写 None
-DELETE_RAW = True           # 一天处理完删掉 raw/<日期>/（每天约 800 MB）
+DELETE_RAW = False           # 一天处理完删掉 raw/<日期>/（每天约 800 MB）
 # ==========================
 
 HERE = Path(__file__).resolve().parent
@@ -66,6 +67,7 @@ def run_day(ymd: str, db_env: dict) -> None:
     step("extract_entities.py", ymd)
     step("normalize.py", ymd)
     step("normalize_vessels.py", ymd)
+    step("extract_vessel_persons.py", ymd)
     step("import_to_db.py", ymd, env=db_env)
 
     miss = missing_slices(day_dir)
